@@ -67,7 +67,7 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
 </head>
 <body>
 <header><div class="wrap nav"><a class="brand" href="#">РЕМОНТ КВАРТИР <span>В МИНСКЕ</span></a>
-<nav><a href="#services">Услуги</a><a href="#works">Наши работы</a><a href="#about">О компании</a><a href="#calculator">Калькулятор</a><a href="#contact">Контакты</a></nav></div></header>
+<nav><a href="#services">Услуги</a><a href="#works">Наши работы</a><a href="#about">О компании</a><a href="#calculator">Калькулятор</a></nav></div></header>
 
 <main>
 <section class="hero"><div class="wrap"><div class="hero-content"><div class="eyebrow">Качество, которое видно в деталях</div>
@@ -96,4 +96,188 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
 <section id="about"><div class="wrap about-grid"><div><div class="eyebrow">О компании</div><h2>Понятный процесс и аккуратная работа</h2><p>Мы организуем ремонт квартир в Минске и помогаем пройти путь от первых замеров до готового интерьера. Объём и состав работ обсуждаем заранее.</p></div><div class="about-mark">Хороший ремонт — это не только красивые материалы. Это продуманные решения, порядок на каждом этапе и внимание к деталям.</div></div></section>
 
 <section class="calc-sec" id="calculator">
-  <div class="wrap">
+<div class="wrap" id="contact">
+<div class="section-head">
+  <div class="eyebrow">Онлайн-калькулятор</div>
+  <h2>Рассчитайте смету ремонта</h2>
+  <p>Выберите вид ремонта и укажите площадь квартиры — система рассчитает объёмы и стоимость работ в BYN.</p>
+</div>
+<div class="calc-box">
+  <div class="calc-top">
+    <div class="tpl-group">
+      <button type="button" class="tpl-btn active" data-tpl="cosmetic">Косметический</button>
+      <button type="button" class="tpl-btn" data-tpl="capital">Капитальный</button>
+      <button type="button" class="tpl-btn" data-tpl="turnkey">Ремонт под ключ</button>
+    </div>
+    <div class="area-input">
+      <label for="flat-area">Площадь (м²):</label>
+      <input type="number" id="flat-area" value="45" min="15" max="300">
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table class="smeta-table">
+      <thead><tr><th style="width:40px">✔</th><th>Наименование работ</th><th>Ед.</th><th>Цена, BYN</th><th>Объём</th><th>Сумма, BYN</th></tr></thead>
+      <tbody id="smeta-body"></tbody>
+    </table>
+  </div>
+  <div class="calc-bottom">
+    <div class="total-line">
+      <span>Ориентировочная стоимость работ:</span>
+      <strong id="smeta-total">0 BYN</strong>
+      <small>*Расчёт предварительный (без учёта материалов). Точная смета составляется после замера.</small>
+    </div>
+    <form id="lead-form" class="lead-form">
+      <input type="text" id="client-name" placeholder="Ваше имя" required>
+      <input type="tel" id="client-phone" placeholder="+375 (__) ___-__-__" required>
+      <button type="submit" id="submit-btn">Отправить заявку</button>
+    </form>
+    <div id="form-msg" class="form-msg"></div>
+  </div>
+</div>
+</div>
+</section>
+</main>
+
+<div class="chat-float">
+  <div class="chat-popup" id="chat-popup">
+    <div class="chat-popup-head">Связаться с мастером</div>
+    <a id="tg-link" href="#" target="_blank">💬 Написать в Telegram</a>
+    <a id="vb-link" href="#">📞 Написать в Viber</a>
+    <a id="tel-link" href="#">📱 Позвонить по телефону</a>
+  </div>
+  <button type="button" class="chat-btn" id="chat-toggle">💬 Чат с мастером</button>
+</div>
+
+<footer>© Ремонт квартир в Минске</footer>
+
+<script>
+const SITE_CONFIG = {
+  googleScriptUrl: "ВСТАВЬТЕ_СЮДА_ВАШУ_ССЫЛКУ",
+  telegramUsername: "domremontby2027",
+  phoneNumber: "375290000000"
+};
+
+const WORKS_DATA = [
+  { cat: "Полы" },
+  { name: "Демонтаж старого напольного покрытия", unit: "м²", price: 6, coef: "floor", tpls: ["capital", "turnkey"] },
+  { name: "Устройство цементно-песчаной стяжки", unit: "м²", price: 22, coef: "floor", tpls: ["capital", "turnkey"] },
+  { name: "Укладка ламината / кварц-винила с подложкой", unit: "м²", price: 15, coef: "floor", tpls: ["cosmetic", "capital", "turnkey"] },
+  { name: "Монтаж напольного плинтуса", unit: "м.п.", price: 6, coef: "perim", tpls: ["cosmetic", "capital", "turnkey"] },
+  { cat: "Стены" },
+  { name: "Демонтаж старых обоев / краски", unit: "м²", price: 4, coef: "walls", tpls: ["cosmetic", "capital"] },
+  { name: "Штукатурка стен по маякам", unit: "м²", price: 17, coef: "walls", tpls: ["capital", "turnkey"] },
+  { name: "Грунтовка и шпатлёвка стен (2 слоя)", unit: "м²", price: 14, coef: "walls", tpls: ["cosmetic", "capital", "turnkey"] },
+  { name: "Оклейка стен обоями", unit: "м²", price: 13, coef: "walls", tpls: ["cosmetic", "capital"] },
+  { name: "Покраска стен в 2 слоя", unit: "м²", price: 12, coef: "walls", tpls: ["turnkey"] },
+  { cat: "Потолки и плитка" },
+  { name: "Монтаж натяжного потолка", unit: "м²", price: 24, coef: "floor", tpls: ["cosmetic", "capital", "turnkey"] },
+  { name: "Укладка керамической плитки / керамогранита", unit: "м²", price: 42, coef: "tile", tpls: ["capital", "turnkey"] },
+  { cat: "Электрика и сантехника" },
+  { name: "Разводка электрики и сборка щитка (комплекс)", unit: "м²", price: 35, coef: "floor", tpls: ["capital", "turnkey"] },
+  { name: "Разводка сантехники в санузле и кухне (комплекс)", unit: "м²", price: 38, coef: "floor", tpls: ["capital", "turnkey"] }
+];
+
+let currentTpl = "cosmetic";
+let checkedState = WORKS_DATA.map(w => w.tpls ? w.tpls.includes(currentTpl) : false);
+
+function getVolume(area, coef) {
+  if (coef === "floor") return Math.round(area);
+  if (coef === "walls") return Math.round(area * 2.5);
+  if (coef === "perim") return Math.round(area * 1.1);
+  if (coef === "tile") return Math.round(area * 0.25);
+  return area;
+}
+
+function renderSmeta() {
+  const area = Math.max(10, Number(document.getElementById("flat-area").value) || 45);
+  const tbody = document.getElementById("smeta-body");
+  tbody.innerHTML = "";
+  let total = 0;
+
+  WORKS_DATA.forEach((item, idx) => {
+    if (item.cat) {
+      tbody.innerHTML += '<tr class="smeta-cat"><td colspan="6">' + item.cat + '</td></tr>';
+      return;
+    }
+    const vol = getVolume(area, item.coef);
+    const sum = checkedState[idx] ? vol * item.price : 0;
+    total += sum;
+    tbody.innerHTML += '<tr><td><input type="checkbox" data-idx="' + idx + '" ' + (checkedState[idx] ? 'checked' : '') + '></td><td>' + item.name + '</td><td>' + item.unit + '</td><td>' + item.price + '</td><td>' + vol + '</td><td><strong>' + sum.toLocaleString("ru-RU") + '</strong></td></tr>';
+  });
+
+  document.getElementById("smeta-total").textContent = total.toLocaleString("ru-RU") + " BYN";
+  tbody.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener("change", e => {
+      checkedState[e.target.dataset.idx] = e.target.checked;
+      renderSmeta();
+    });
+  });
+}
+
+document.querySelectorAll(".tpl-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tpl-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTpl = btn.dataset.tpl;
+    checkedState = WORKS_DATA.map(w => w.tpls ? w.tpls.includes(currentTpl) : false);
+    renderSmeta();
+  });
+});
+
+document.getElementById("flat-area").addEventListener("input", renderSmeta);
+
+document.getElementById("lead-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = document.getElementById("form-msg");
+  const btn = document.getElementById("submit-btn");
+  const area = document.getElementById("flat-area").value;
+  const total = document.getElementById("smeta-total").textContent;
+  const tplName = document.querySelector(".tpl-btn.active").textContent;
+  const selectedWorks = WORKS_DATA.filter((w, i) => !w.cat && checkedState[i]).map(w => w.name + " (" + getVolume(area, w.coef) + " " + w.unit + ")").join("; ");
+
+  if (SITE_CONFIG.googleScriptUrl.includes("ВСТАВЬТЕ_СЮДА")) {
+    msg.style.color = "#d8a64d";
+    msg.textContent = "https://script.google.com/macros/s/AKfycbwtVkXfjdk_GxDzi_6ZHIcnn-7oQczYutSNQ2PZJiJaRDWvGrGeTGjyR3ZE8n6qOa4T/exec";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Отправка...";
+
+  try {
+    await fetch(SITE_CONFIG.googleScriptUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: document.getElementById("client-name").value,
+        phone: document.getElementById("client-phone").value,
+        template: tplName,
+        area: area,
+        works: selectedWorks,
+        total: total
+      })
+    });
+    msg.style.color = "#4ade80";
+    msg.textContent = "✔ Заявка и расчёт сметы отправлены! Мы скоро свяжемся с вами.";
+    e.target.reset();
+  } catch (err) {
+    msg.style.color = "#f87171";
+    msg.textContent = "Ошибка отправки. Напишите нам в мессенджер.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Отправить заявку";
+  }
+});
+
+document.getElementById("tg-link").href = "https://t.me" + SITE_CONFIG.telegramUsername;
+document.getElementById("vb-link").href = "viber://chat?number=%2B" + SITE_CONFIG.phoneNumber;
+document.getElementById("tel-link").href = "tel:+" + SITE_CONFIG.phoneNumber;
+document.getElementById("chat-toggle").addEventListener("click", () => {
+  document.getElementById("chat-popup").classList.toggle("show");
+});
+
+renderSmeta();
+</script>
+</body>
+</html>
