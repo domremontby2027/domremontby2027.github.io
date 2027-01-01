@@ -287,10 +287,11 @@ document.getElementById("lead-form").addEventListener("submit", async e => {
     if (!checked[i]) return;
     const v = parseFloat(row.querySelector(".vol-input").value) || 0;
     const s = Math.round(v * WORKS[i].price);
-    items.push({
-      cat: WORKS[i].cat,
-      text: `${WORKS[i].name} (${v} ${WORKS[i].unit} × ${WORKS[i].price} = ${s} BYN)`
-    });
+items.push({
+  cat: WORKS[i].cat,
+  vol: `${v} ${WORKS[i].unit}`,
+  text: `${WORKS[i].name} (${v} ${WORKS[i].unit} × ${WORKS[i].price} = ${s} BYN)`
+});
   });
 
   const isConsult = items.length === 0;
