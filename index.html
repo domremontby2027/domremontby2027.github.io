@@ -177,6 +177,18 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
   padding: 20px;
   color: #6b7280;
 }  
+.search-bar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:220px}
+.search-wrap input{width:100%;padding:11px 36px 11px 14px;border:2px solid var(--ink);border-radius:4px;font-size:15px}
+.search-wrap button{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;cursor:pointer;color:var(--muted);display:none}
+.toggle-all-btn{padding:11px 16px;border:1px solid #d5d2cc;background:var(--cream);color:var(--ink);border-radius:4px;font-weight:bold;font-size:13px;cursor:pointer}
+.smeta-cat{cursor:pointer;user-select:none}
+.smeta-cat:hover td{background:#ebe7de}
+.cat-arrow{float:right;font-size:11px;color:var(--ink)}
+.no-found{display:none;text-align:center;padding:18px;color:var(--muted);font-size:14px} 
+.smeta-cat { cursor: pointer; user-select: none; }
+.smeta-cat:hover td { background: #ebe7de; }
+.cat-arrow { float: right; font-size: 11px; color: var(--ink); }  
 </style>
 </head>
 <body>
@@ -231,35 +243,14 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
       <input type="number" id="flat-area" value="45" min="15" max="300">
     </div>
   </div>
-<div class="search-box">
-  <input
-    type="text"
-    id="serviceSearch"
-    class="search-input"
-    placeholder="Поиск по работам (например: плитка, обои, стяжка)..."
-  />
-  <button type="button" id="clearSearch" class="search-clear" title="Очистить">×</button>
-</div>
-
-<div id="noResults" class="no-results-msg">По вашему запросу работ не найдено</div>
-
-<!-- Пример структуры одного сворачиваемого раздела -->
-<div class="calc-category open">
-  <button type="button" class="category-header">
-    <span>Стены</span>
-    <span class="category-arrow">▼</span>
-  </button>
-  <div class="category-body">
-    <!-- Ваша строка услуги должна иметь класс service-item -->
-    <div class="service-item">
-      <label><input type="checkbox" /> Укладка керамической плитки на стены</label>
+  <div class="search-bar">
+    <div class="search-wrap">
+      <input type="text" id="serviceSearch" placeholder="Поиск по работам (например: плитка, обои, розетка)...">
+      <button type="button" id="clearSearch">×</button>
     </div>
-    <div class="service-item">
-      <label><input type="checkbox" /> Поклейка обоев</label>
-    </div>
+    <button type="button" id="toggleAllCats" class="toggle-all-btn">Свернуть все разделы</button>
   </div>
-</div>
-  
+  <div id="noResults" class="no-found">По вашему запросу работ не найдено</div>
   <div class="table-scroll">
     <table class="smeta-table">
       <thead><tr><th style="width:40px">✔</th><th>Наименование работ</th><th>Ед.</th><th>Цена, BYN</th><th>Объём</th><th>Сумма, BYN</th></tr></thead>
@@ -298,7 +289,7 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
 
 <script>
 const CFG = {
-  url: "https://script.google.com/macros/s/AKfycbwtVkXfjdk_GxDzi_6ZHIcnn-7oQczYutSNQ2PZJiJaRDWvGrGeTGjyR3ZE8n6qOa4T/exec",
+  url: "https://google.com",
   tg: "domremontby2027",
   tel: "375290000000"
 };
@@ -311,7 +302,7 @@ let WORKS = [
 ];
 
 const TPLS = { cosmetic: "косметический", capital: "капитальный", turnkey: "под ключ" };
-let curTpl = "cosmetic", checked = [], customVol = {};
+let curTpl = "cosmetic", checked = [], customVol = {}, collapsedCats = new Set();
 
 function calcAutoVol(area, c) {
   if (c === "стены" || c === "walls") return Math.round(area * 2.5);
@@ -334,10 +325,10 @@ function buildTable() {
   WORKS.forEach((w, i) => {
     if (w.cat !== lastCat) {
       lastCat = w.cat;
-      html += `<tr class="smeta-cat"><td colspan="6">${w.cat}</td></tr>`;
+      html += `<tr class="smeta-cat" data-cat="${w.cat}"><td colspan="6">${w.cat}<span class="cat-arrow">▼</span></td></tr>`;
     }
     const v = customVol[i] !== undefined ? customVol[i] : calcAutoVol(area, w.coef);
-    html += `<tr data-i="${i}">
+    html += `<tr data-i="${i}" data-item-cat="${w.cat}">
       <td><input type="checkbox" class="w-chk" data-i="${i}" ${checked[i] ? "checked" : ""}></td>
       <td>${w.name}</td><td>${w.unit}</td><td>${w.price}</td>
       <td><input type="number" class="vol-input" data-i="${i}" value="${v}" min="0" step="0.1"></td>
@@ -345,6 +336,7 @@ function buildTable() {
     </tr>`;
   });
   tbody.innerHTML = html;
+  filterServices();
   updateTotals();
 }
 
@@ -362,11 +354,68 @@ function updateTotals() {
   document.getElementById("smeta-total").textContent = Math.round(total).toLocaleString("ru-RU") + " BYN";
 }
 
+function filterServices() {
+  const searchInput = document.getElementById("serviceSearch");
+  const clearBtn = document.getElementById("clearSearch");
+  const noResults = document.getElementById("noResults");
+  const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+
+  if (clearBtn) clearBtn.style.display = query ? "block" : "none";
+
+  const catHeaders = document.querySelectorAll("#smeta-body tr.smeta-cat");
+  let visibleItemsTotal = 0;
+
+  catHeaders.forEach(header => {
+    const cat = header.dataset.cat;
+    const rows = document.querySelectorAll(`#smeta-body tr[data-item-cat="${CSS.escape(cat)}"]`);
+    const catMatch = query && cat.toLowerCase().includes(query);
+    let visibleInCat = 0;
+
+    rows.forEach(row => {
+      const workName = row.children[1].textContent.toLowerCase();
+      if (query) {
+        const match = workName.includes(query) || catMatch;
+        row.style.display = match ? "" : "none";
+        if (match) { visibleInCat++; visibleItemsTotal++; }
+      } else {
+        const isClosed = collapsedCats.has(cat);
+        row.style.display = isClosed ? "none" : "";
+        if (!isClosed) { visibleInCat++; visibleItemsTotal++; }
+      }
+    });
+
+    header.style.display = (query && visibleInCat === 0) ? "none" : "";
+    const arrow = header.querySelector(".cat-arrow");
+    if (arrow) arrow.textContent = (!query && collapsedCats.has(cat)) ? "▶" : "▼";
+  });
+
+  if (noResults) {
+    noResults.style.display = (query && visibleItemsTotal === 0) ? "block" : "none";
+  }
+}
+
+document.getElementById("smeta-body").addEventListener("click", e => {
+  const catRow = e.target.closest("tr.smeta-cat");
+  if (!catRow) return;
+  const cat = catRow.dataset.cat;
+  if (collapsedCats.has(cat)) collapsedCats.delete(cat);
+  else collapsedCats.add(cat);
+  filterServices();
+});
+
 document.getElementById("smeta-body").addEventListener("input", e => {
   const i = Number(e.target.dataset.i);
   if (e.target.classList.contains("w-chk")) checked[i] = e.target.checked;
   if (e.target.classList.contains("vol-input")) customVol[i] = parseFloat(e.target.value) || 0;
   updateTotals();
+});
+
+document.getElementById("serviceSearch").addEventListener("input", filterServices);
+document.getElementById("clearSearch").addEventListener("click", () => {
+  const inp = document.getElementById("serviceSearch");
+  inp.value = "";
+  filterServices();
+  inp.focus();
 });
 
 document.querySelectorAll(".tpl-btn").forEach(btn => {
@@ -393,16 +442,16 @@ document.getElementById("lead-form").addEventListener("submit", async e => {
     if (!checked[i]) return;
     const v = parseFloat(row.querySelector(".vol-input").value) || 0;
     const s = Math.round(v * WORKS[i].price);
-items.push({
-  cat: WORKS[i].cat,
-  vol: `${v} ${WORKS[i].unit}`,
-  text: `${WORKS[i].name} (${v} ${WORKS[i].unit} × ${WORKS[i].price} = ${s} BYN)`
-});
+    items.push({
+      cat: WORKS[i].cat,
+      vol: `${v} ${WORKS[i].unit}`,
+      text: `${WORKS[i].name} (${v} ${WORKS[i].unit} × ${WORKS[i].price} = ${s} BYN)`
+    });
   });
 
   const isConsult = items.length === 0;
   const finalItems = isConsult
-    ? [{ cat: "Консультация", text: "Нужна консультация / выезд на замер" }]
+    ? [{ cat: "Консультация", vol: "", text: "Нужна консультация / выезд на замер" }]
     : items;
   const totalText = isConsult ? "По итогам замера" : document.getElementById("smeta-total").textContent;
 
@@ -415,7 +464,7 @@ items.push({
         name: document.getElementById("client-name").value,
         phone: document.getElementById("client-phone").value,
         repairType: tplName, template: tplName, area: area,
-        items: finalItems, works: finalItems.join("\n"), total: totalText
+        items: finalItems, total: totalText
       })
     });
     msg.style.color = "#4ade80";
@@ -433,7 +482,26 @@ items.push({
   try {
     const r = await fetch(CFG.url);
     const d = await r.json();
-    if (Array.isArray(d) && d.length) { WORKS = d; resetState(); buildTable(); }
+    if (Array.isArray(d) && d.length) {
+      const grouped = new Map();
+      d.forEach(row => {
+        const cat = String(row["Категория"] || row.cat || "Прочее").trim();
+        const item = {
+          cat,
+          name: String(row["Наименование работ"] || row.name || "").trim(),
+          unit: String(row["Ед.изм."] || row.unit || "м²").trim(),
+          price: Number(row["Цена (BYN)"] ?? row.price) || 0,
+          coef: String(row["Расчет объема"] || row.coef || "пол").trim().toLowerCase(),
+          tpls: String(row["Входит в шаблоны"] || row.tpls || "").trim().toLowerCase()
+        };
+        if (!item.name) return;
+        if (!grouped.has(cat)) grouped.set(cat, []);
+        grouped.get(cat).push(item);
+      });
+      WORKS = [...grouped.values()].flat();
+      resetState();
+      buildTable();
+    }
   } catch (_) {}
 })();
 
@@ -447,67 +515,18 @@ buildTable();
 </script>
 <script src="smeta-toggle.js"></script>
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const searchInput = document.getElementById('serviceSearch');
-    const clearBtn = document.getElementById('clearSearch');
-    const noResults = document.getElementById('noResults');
-
-    // Сворачивание и разворачивание разделов по клику
-    document.addEventListener('click', (e) => {
-      const header = e.target.closest('.category-header');
-      if (!header) return;
-      const category = header.closest('.calc-category');
-      category.classList.toggle('open');
-    });
-
-    // Фильтрация по строке поиска
-    function filterServices() {
-      const query = searchInput.value.trim().toLowerCase();
-      clearBtn.style.display = query ? 'block' : 'none';
-
-      const categories = document.querySelectorAll('.calc-category');
-      let totalVisibleCategories = 0;
-
-      categories.forEach((cat) => {
-        const items = cat.querySelectorAll('.service-item');
-        const catTitle = cat.querySelector('.category-header').textContent.toLowerCase();
-        let hasMatch = false;
-
-        items.forEach((item) => {
-          const text = item.textContent.toLowerCase();
-          if (!query || text.includes(query) || catTitle.includes(query)) {
-            item.style.display = '';
-            hasMatch = true;
-          } else {
-            item.style.display = 'none';
-          }
-        });
-
-        if (hasMatch) {
-          cat.style.display = '';
-          totalVisibleCategories++;
-          if (query) {
-            cat.classList.add('open'); // Автораскрытие при поиске
-          }
-        } else {
-          cat.style.display = 'none';
-        }
-      });
-
-      noResults.style.display = (totalVisibleCategories === 0 && query) ? 'block' : 'none';
-    }
-
-    searchInput.addEventListener('input', filterServices);
-
-    clearBtn.addEventListener('click', () => {
-      searchInput.value = '';
-      filterServices();
-      searchInput.focus();
-    });
+  // Прячем строку поиска, когда кнопка smeta-toggle.js скрывает таблицу
+  document.addEventListener("DOMContentLoaded", () => {
+    const tableWrap = document.querySelector(".table-scroll");
+    const searchBox = document.querySelector(".search-box");
+    const noResults = document.getElementById("noResults");
+    if (!tableWrap || !searchBox) return;
+    new MutationObserver(() => {
+      const hidden = tableWrap.style.display === "none" || tableWrap.hidden;
+      searchBox.style.display = hidden ? "none" : "";
+      if (hidden && noResults) noResults.style.display = "none";
+    }).observe(tableWrap, { attributes: true, attributeFilter: ["style", "hidden", "class"] });
   });
 </script>
-  
-</body>
-</html>
 </body>
 </html>
