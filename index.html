@@ -100,6 +100,83 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
 .calc-hint{background:#f9f6ef;border-left:4px solid var(--gold);padding:12px 16px;margin-bottom:20px;font-size:14px;line-height:1.5;border-radius:4px}
 .vol-input{width:76px;padding:6px 8px;border:1px solid #ccc;border-radius:4px;font-size:14px;font-weight:bold;text-align:center}
 .vol-input:focus{outline:none;border-color:var(--ink)}
+/* Поиск по услугам */
+.search-box {
+  position: relative;
+  margin-bottom: 16px;
+}
+.search-input {
+  width: 100%;
+  padding: 12px 40px 12px 14px;
+  font-size: 16px;
+  border: 2px solid #d1e7dd;
+  border-radius: 10px;
+  background-color: #ffffff;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-input:focus {
+  border-color: #079447;
+}
+.search-clear {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #6b7280;
+  cursor: pointer;
+  display: none;
+}
+
+/* Сворачиваемые разделы */
+.calc-category {
+  border: 1px solid #d1e7dd;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.category-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background-color: #f2fbf7;
+  border: none;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 600;
+  color: #065f46;
+  text-align: left;
+}
+.category-header:hover {
+  background-color: #e3f7ee;
+}
+.category-arrow {
+  transition: transform 0.25s ease;
+  font-size: 14px;
+}
+.calc-category.open .category-arrow {
+  transform: rotate(180deg);
+}
+.category-body {
+  display: none;
+  padding: 12px 16px;
+}
+.calc-category.open .category-body {
+  display: block;
+}
+.no-results-msg {
+  display: none;
+  text-align: center;
+  padding: 20px;
+  color: #6b7280;
+}  
 </style>
 </head>
 <body>
@@ -154,6 +231,35 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
       <input type="number" id="flat-area" value="45" min="15" max="300">
     </div>
   </div>
+<div class="search-box">
+  <input
+    type="text"
+    id="serviceSearch"
+    class="search-input"
+    placeholder="Поиск по работам (например: плитка, обои, стяжка)..."
+  />
+  <button type="button" id="clearSearch" class="search-clear" title="Очистить">×</button>
+</div>
+
+<div id="noResults" class="no-results-msg">По вашему запросу работ не найдено</div>
+
+<!-- Пример структуры одного сворачиваемого раздела -->
+<div class="calc-category open">
+  <button type="button" class="category-header">
+    <span>Стены</span>
+    <span class="category-arrow">▼</span>
+  </button>
+  <div class="category-body">
+    <!-- Ваша строка услуги должна иметь класс service-item -->
+    <div class="service-item">
+      <label><input type="checkbox" /> Укладка керамической плитки на стены</label>
+    </div>
+    <div class="service-item">
+      <label><input type="checkbox" /> Поклейка обоев</label>
+    </div>
+  </div>
+</div>
+  
   <div class="table-scroll">
     <table class="smeta-table">
       <thead><tr><th style="width:40px">✔</th><th>Наименование работ</th><th>Ед.</th><th>Цена, BYN</th><th>Объём</th><th>Сумма, BYN</th></tr></thead>
@@ -340,6 +446,67 @@ resetState();
 buildTable();
 </script>
 <script src="smeta-toggle.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('serviceSearch');
+    const clearBtn = document.getElementById('clearSearch');
+    const noResults = document.getElementById('noResults');
+
+    // Сворачивание и разворачивание разделов по клику
+    document.addEventListener('click', (e) => {
+      const header = e.target.closest('.category-header');
+      if (!header) return;
+      const category = header.closest('.calc-category');
+      category.classList.toggle('open');
+    });
+
+    // Фильтрация по строке поиска
+    function filterServices() {
+      const query = searchInput.value.trim().toLowerCase();
+      clearBtn.style.display = query ? 'block' : 'none';
+
+      const categories = document.querySelectorAll('.calc-category');
+      let totalVisibleCategories = 0;
+
+      categories.forEach((cat) => {
+        const items = cat.querySelectorAll('.service-item');
+        const catTitle = cat.querySelector('.category-header').textContent.toLowerCase();
+        let hasMatch = false;
+
+        items.forEach((item) => {
+          const text = item.textContent.toLowerCase();
+          if (!query || text.includes(query) || catTitle.includes(query)) {
+            item.style.display = '';
+            hasMatch = true;
+          } else {
+            item.style.display = 'none';
+          }
+        });
+
+        if (hasMatch) {
+          cat.style.display = '';
+          totalVisibleCategories++;
+          if (query) {
+            cat.classList.add('open'); // Автораскрытие при поиске
+          }
+        } else {
+          cat.style.display = 'none';
+        }
+      });
+
+      noResults.style.display = (totalVisibleCategories === 0 && query) ? 'block' : 'none';
+    }
+
+    searchInput.addEventListener('input', filterServices);
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      filterServices();
+      searchInput.focus();
+    });
+  });
+</script>
+  
 </body>
 </html>
 </body>
