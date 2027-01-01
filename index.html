@@ -527,6 +527,20 @@ buildTable();
       if (hidden && noResults) noResults.style.display = "none";
     }).observe(tableWrap, { attributes: true, attributeFilter: ["style", "hidden", "class"] });
   });
+document.addEventListener("click", e => {
+  const btn = e.target.closest("#toggleAllCats") || (e.target.tagName === "BUTTON" && /свернуть все разделы|развернуть все разделы/i.test(e.target.textContent) ? e.target : null);
+  if (!btn) return;
+  const allCats = [...new Set(WORKS.map(w => w.cat))];
+  if (collapsedCats.size < allCats.length) {
+    allCats.forEach(c => collapsedCats.add(c));
+    btn.textContent = "Развернуть все разделы";
+  } else {
+    collapsedCats.clear();
+    btn.textContent = "Свернуть все разделы";
+  }
+  filterServices();
+});
+  
 </script>
 </body>
 </html>
