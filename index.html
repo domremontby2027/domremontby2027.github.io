@@ -97,6 +97,9 @@ section{padding:76px 0}.section-head{text-align:center;margin:0 auto 34px;max-wi
 footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:center}
 @media(max-width:800px){nav{display:none}.hero{min-height:560px}.benefit-row{grid-template-columns:repeat(2,1fr)}.benefit:nth-child(2){border-right:0}.gallery{grid-template-columns:repeat(2,1fr)}.service-grid{grid-template-columns:1fr}.about-grid{grid-template-columns:1fr;gap:22px}.lead-form{grid-template-columns:1fr}.calc-box{padding:20px}}
 @media(max-width:480px){.hero p{font-size:17px}.benefit-row{grid-template-columns:1fr}.benefit{border-right:0;border-bottom:1px solid #65686a}.gallery{grid-template-columns:1fr}.photo,.photo img{min-height:250px}section{padding:55px 0}}
+.calc-hint{background:#f9f6ef;border-left:4px solid var(--gold);padding:12px 16px;margin-bottom:20px;font-size:14px;line-height:1.5;border-radius:4px}
+.vol-input{width:76px;padding:6px 8px;border:1px solid #ccc;border-radius:4px;font-size:14px;font-weight:bold;text-align:center}
+.vol-input:focus{outline:none;border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -137,6 +140,9 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
   <p>Выберите вид ремонта и укажите площадь квартиры — система рассчитает объёмы и стоимость работ в BYN.</p>
 </div>
 <div class="calc-box">
+<div class="calc-hint">
+  <strong>Не знаете, какие работы выбрать?</strong> Просто оставьте имя и телефон ниже или позвоните нам — мастер бесплатно проконсультирует и приедет на замер.
+</div>  
   <div class="calc-top">
     <div class="tpl-group">
       <button type="button" class="tpl-btn active" data-tpl="cosmetic">Косметический</button>
@@ -185,157 +191,147 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
 <footer>© Ремонт квартир в Минске</footer>
 
 <script>
-const SITE_CONFIG = {
-  googleScriptUrl: "https://script.google.com/macros/s/AKfycbwtVkXfjdk_GxDzi_6ZHIcnn-7oQczYutSNQ2PZJiJaRDWvGrGeTGjyR3ZE8n6qOa4T/exec",
-  telegramUsername: "domremontby2027",
-  phoneNumber: "375290000000"
+const CFG = {
+  url: "https://script.google.com/macros/s/AKfycbwtVkXfjdk_GxDzi_6ZHIcnn-7oQczYutSNQ2PZJiJaRDWvGrGeTGjyR3ZE8n6qOa4T/exec",
+  tg: "domremontby2027",
+  tel: "375290000000"
 };
 
-// Запасной список работ (показывается, пока загружается таблица Google)
-let WORKS_DATA = [
+let WORKS = [
   { cat: "Полы", name: "Укладка ламината с подложкой", unit: "м²", price: 15, coef: "пол", tpls: "косметический, капитальный, под ключ" },
   { cat: "Стены", name: "Штукатурка стен по маякам", unit: "м²", price: 17, coef: "стены", tpls: "капитальный, под ключ" },
   { cat: "Стены", name: "Грунтовка и шпатлёвка стен", unit: "м²", price: 14, coef: "стены", tpls: "косметический, капитальный, под ключ" },
   { cat: "Потолки", name: "Монтаж натяжного потолка", unit: "м²", price: 24, coef: "пол", tpls: "косметический, капитальный, под ключ" }
 ];
 
-const TPL_MAP = {
-  cosmetic: "косметический",
-  capital: "капитальный",
-  turnkey: "под ключ"
-};
+const TPLS = { cosmetic: "косметический", capital: "капитальный", turnkey: "под ключ" };
+let curTpl = "cosmetic", checked = [], customVol = {};
 
-let currentTpl = "cosmetic";
-let checkedState = [];
-
-function resetCheckboxes() {
-  const ruTpl = TPL_MAP[currentTpl];
-  checkedState = WORKS_DATA.map(w => w.tpls.includes(ruTpl));
+function calcAutoVol(area, c) {
+  if (c === "стены" || c === "walls") return Math.round(area * 2.5);
+  if (c === "периметр" || c === "perim") return Math.round(area * 1.1);
+  if (c === "плитка" || c === "tile") return Math.round(area * 0.25);
+  if (c === "фикс" || c === "fix") return 1;
+  return Math.round(area);
 }
 
-function getVolume(area, coef) {
-  if (coef === "стены" || coef === "walls") return Math.round(area * 2.5);
-  if (coef === "периметр" || coef === "perim") return Math.round(area * 1.1);
-  if (coef === "плитка" || coef === "tile") return Math.round(area * 0.25);
-  if (coef === "фикс" || coef === "fix") return 1;
-  return Math.round(area); // "пол" по умолчанию
+function resetState() {
+  checked = WORKS.map(w => w.tpls.includes(TPLS[curTpl]));
+  customVol = {};
 }
 
-function renderSmeta() {
+function buildTable() {
   const area = Math.max(10, Number(document.getElementById("flat-area").value) || 45);
   const tbody = document.getElementById("smeta-body");
-  tbody.innerHTML = "";
-  let total = 0;
-  let lastCat = "";
+  let html = "", lastCat = "";
 
-  WORKS_DATA.forEach((item, idx) => {
-    if (item.cat !== lastCat) {
-      lastCat = item.cat;
-      tbody.innerHTML += `<tr class="smeta-cat"><td colspan="6">${item.cat}</td></tr>`;
+  WORKS.forEach((w, i) => {
+    if (w.cat !== lastCat) {
+      lastCat = w.cat;
+      html += `<tr class="smeta-cat"><td colspan="6">${w.cat}</td></tr>`;
     }
-    const vol = getVolume(area, item.coef);
-    const sum = checkedState[idx] ? vol * item.price : 0;
-    total += sum;
-
-    tbody.innerHTML += `<tr>
-      <td><input type="checkbox" data-idx="${idx}" ${checkedState[idx] ? "checked" : ""}></td>
-      <td>${item.name}</td>
-      <td>${item.unit}</td>
-      <td>${item.price}</td>
-      <td>${vol}</td>
-      <td><strong>${sum.toLocaleString("ru-RU")}</strong></td>
+    const v = customVol[i] !== undefined ? customVol[i] : calcAutoVol(area, w.coef);
+    html += `<tr data-i="${i}">
+      <td><input type="checkbox" class="w-chk" data-i="${i}" ${checked[i] ? "checked" : ""}></td>
+      <td>${w.name}</td><td>${w.unit}</td><td>${w.price}</td>
+      <td><input type="number" class="vol-input" data-i="${i}" value="${v}" min="0" step="0.1"></td>
+      <td class="w-sum">0</td>
     </tr>`;
   });
+  tbody.innerHTML = html;
+  updateTotals();
+}
 
-  document.getElementById("smeta-total").textContent = total.toLocaleString("ru-RU") + " BYN";
-
-  tbody.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-    cb.addEventListener("change", e => {
-      checkedState[e.target.dataset.idx] = e.target.checked;
-      renderSmeta();
-    });
+function updateTotals() {
+  const area = Math.max(10, Number(document.getElementById("flat-area").value) || 45);
+  let total = 0;
+  document.querySelectorAll("#smeta-body tr[data-i]").forEach(row => {
+    const i = Number(row.dataset.i);
+    const vInput = row.querySelector(".vol-input");
+    if (customVol[i] === undefined) vInput.value = calcAutoVol(area, WORKS[i].coef);
+    const sum = checked[i] ? (parseFloat(vInput.value) || 0) * WORKS[i].price : 0;
+    row.querySelector(".w-sum").innerHTML = `<strong>${Math.round(sum).toLocaleString("ru-RU")}</strong>`;
+    total += sum;
   });
+  document.getElementById("smeta-total").textContent = Math.round(total).toLocaleString("ru-RU") + " BYN";
 }
 
-// Загрузка актуальных цен из вкладки "Прайс" Google Таблицы
-async function loadPriceFromSheet() {
-  if (SITE_CONFIG.googleScriptUrl.includes("ВСТАВЬТЕ_СЮДА")) return;
-  try {
-    const res = await fetch(SITE_CONFIG.googleScriptUrl);
-    const data = await res.json();
-    if (Array.isArray(data) && data.length > 0) {
-      WORKS_DATA = data;
-      resetCheckboxes();
-      renderSmeta();
-    }
-  } catch (err) {
-    console.log("Используется локальный прайс");
-  }
-}
+document.getElementById("smeta-body").addEventListener("input", e => {
+  const i = Number(e.target.dataset.i);
+  if (e.target.classList.contains("w-chk")) checked[i] = e.target.checked;
+  if (e.target.classList.contains("vol-input")) customVol[i] = parseFloat(e.target.value) || 0;
+  updateTotals();
+});
 
 document.querySelectorAll(".tpl-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tpl-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    currentTpl = btn.dataset.tpl;
-    resetCheckboxes();
-    renderSmeta();
+    curTpl = btn.dataset.tpl;
+    resetState();
+    buildTable();
   });
 });
 
-document.getElementById("flat-area").addEventListener("input", renderSmeta);
+document.getElementById("flat-area").addEventListener("input", updateTotals);
 
 document.getElementById("lead-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const msg = document.getElementById("form-msg");
-  const btn = document.getElementById("submit-btn");
+  const msg = document.getElementById("form-msg"), btn = document.getElementById("submit-btn");
   const area = document.getElementById("flat-area").value;
-  const total = document.getElementById("smeta-total").textContent;
   const tplName = document.querySelector(".tpl-btn.active").textContent;
-  const selectedWorks = WORKS_DATA
-    .filter((w, i) => checkedState[i])
-    .map(w => `${w.name} (${getVolume(area, w.coef)} ${w.unit})`)
-    .join("; ");
+  const items = [];
 
-  btn.disabled = true;
-  btn.textContent = "Отправка...";
+  document.querySelectorAll("#smeta-body tr[data-i]").forEach(row => {
+    const i = Number(row.dataset.i);
+    if (!checked[i]) return;
+    const v = parseFloat(row.querySelector(".vol-input").value) || 0;
+    const s = Math.round(v * WORKS[i].price);
+    items.push(`${WORKS[i].name} (${v} ${WORKS[i].unit} × ${WORKS[i].price} = ${s} BYN)`);
+  });
 
+  const isConsult = items.length === 0;
+  const finalItems = isConsult ? ["Нужна консультация / выезд на замер"] : items;
+  const totalText = isConsult ? "По итогам замера" : document.getElementById("smeta-total").textContent;
+
+  btn.disabled = true; btn.textContent = "Отправка...";
   try {
-    await fetch(SITE_CONFIG.googleScriptUrl, {
-      method: "POST",
-      mode: "no-cors",
+    await fetch(CFG.url, {
+      method: "POST", mode: "no-cors",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: document.getElementById("client-name").value,
         phone: document.getElementById("client-phone").value,
-        template: tplName,
-        area: area,
-        works: selectedWorks,
-        total: total
+        repairType: tplName, template: tplName, area: area,
+        items: finalItems, works: finalItems.join("\n"), total: totalText
       })
     });
     msg.style.color = "#4ade80";
-    msg.textContent = "✔ Заявка и расчёт сметы отправлены! Мы скоро свяжемся с вами.";
+    msg.textContent = "✔ Заявка отправлена! Мы скоро свяжемся с вами.";
     e.target.reset();
   } catch (err) {
     msg.style.color = "#f87171";
-    msg.textContent = "Ошибка отправки. Напишите нам в мессенджер.";
+    msg.textContent = "Ошибка отправки. Позвоните нам или напишите в чат.";
   } finally {
-    btn.disabled = false;
-    btn.textContent = "Отправить заявку";
+    btn.disabled = false; btn.textContent = "Отправить заявку";
   }
 });
 
-document.getElementById("tg-link").href = "https://t.me" + SITE_CONFIG.telegramUsername;
-document.getElementById("vb-link").href = "viber://chat?number=%2B" + SITE_CONFIG.phoneNumber;
-document.getElementById("tel-link").href = "tel:+" + SITE_CONFIG.phoneNumber;
-document.getElementById("chat-toggle").addEventListener("click", () => {
-  document.getElementById("chat-popup").classList.toggle("show");
-});
+(async () => {
+  try {
+    const r = await fetch(CFG.url);
+    const d = await r.json();
+    if (Array.isArray(d) && d.length) { WORKS = d; resetState(); buildTable(); }
+  } catch (_) {}
+})();
 
-resetCheckboxes();
-renderSmeta();
-loadPriceFromSheet();
+document.getElementById("tg-link").href = "https://t.me" + CFG.tg;
+document.getElementById("vb-link").href = "viber://chat?number=%2B" + CFG.tel;
+document.getElementById("tel-link").href = "tel:+" + CFG.tel;
+document.getElementById("chat-toggle").addEventListener("click", () => document.getElementById("chat-popup").classList.toggle("show"));
+
+resetState();
+buildTable();
 </script>
 <script src="smeta-toggle.js"></script>
 </body>
