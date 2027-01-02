@@ -248,6 +248,7 @@ footer{padding:22px 0;background:#17191b;color:#aaa;font-size:13px;text-align:ce
       <input type="text" id="serviceSearch" placeholder="Поиск по работам (например: плитка, обои, розетка)...">
       <button type="button" id="clearSearch">×</button>
     </div>
+    <button type="button" id="uncheckAllBtn" class="toggle-all-btn">Сбросить выбор</button>
     <button type="button" id="toggleAllCats" class="toggle-all-btn">Свернуть все разделы</button>
   </div>
   <div id="noResults" class="no-found">По вашему запросу работ не найдено</div>
@@ -544,6 +545,15 @@ buildTable();
     }).observe(tableWrap, { attributes: true, attributeFilter: ["style", "hidden", "class"] });
   });
 document.addEventListener("click", e => {
+  // 1. Кнопка «Сбросить выбор» (снимает все галочки)
+  if (e.target.closest("#uncheckAllBtn")) {
+    checked = WORKS.map(() => false);
+    document.querySelectorAll(".tpl-btn").forEach(b => b.classList.remove("active"));
+    buildTable();
+    return;
+  }
+
+  // 2. Кнопка «Свернуть / Развернуть все разделы»
   const btn = e.target.closest("#toggleAllCats") || (e.target.tagName === "BUTTON" && /свернуть все разделы|развернуть все разделы/i.test(e.target.textContent) ? e.target : null);
   if (!btn) return;
   const allCats = [...new Set(WORKS.map(w => w.cat))];
