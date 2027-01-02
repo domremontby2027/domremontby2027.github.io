@@ -484,7 +484,6 @@ document.getElementById("lead-form").addEventListener("submit", async e => {
       link.href = URL.createObjectURL(blob);
       link.download = result.fileName;
       document.getElementById("downloadWrap").style.display = "block";
-    }
   catch (err) {
     msg.style.color = "#f87171";
     msg.textContent = "Ошибка отправки. Позвоните нам или напишите в чат.";
