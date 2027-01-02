@@ -460,8 +460,6 @@ document.getElementById("lead-form").addEventListener("submit", async e => {
     ? [{ cat: "Консультация", vol: "", text: "Нужна консультация / выезд на замер" }]
     : items;
   const totalText = isConsult ? "По итогам замера" : document.getElementById("smeta-total").textContent;
-
-  btn.disabled = true; btn.textContent = "Отправка...";
   btn.disabled = true; btn.textContent = "Отправка...";
   try {
     const res = await fetch(CFG.url, {
@@ -484,7 +482,11 @@ document.getElementById("lead-form").addEventListener("submit", async e => {
       link.href = URL.createObjectURL(blob);
       link.download = result.fileName;
       document.getElementById("downloadWrap").style.display = "block";
-  catch (err) {
+    }
+
+    msg.style.color = "#4ade80";
+    msg.textContent = "Заявка отправлена! Мы скоро свяжемся с вами.";
+  } catch (err) {
     msg.style.color = "#f87171";
     msg.textContent = "Ошибка отправки. Позвоните нам или напишите в чат.";
   } finally {
