@@ -441,7 +441,7 @@ document.getElementById("lead-form").addEventListener("submit", async e => {
   e.preventDefault();
   const msg = document.getElementById("form-msg"), btn = document.getElementById("submit-btn");
   const area = document.getElementById("flat-area").value;
-  const tplName = document.querySelector(".tpl-btn.active").textContent;
+  const tplName = document.querySelector(".tpl-btn.active")?.textContent || "Индивидуальный";  
   const items = [];
 
   document.querySelectorAll("#smeta-body tr[data-i]").forEach(row => {
